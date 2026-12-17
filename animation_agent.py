@@ -70,7 +70,7 @@ class TextToAnimationAgent:
         self,
         api_key: str | None = None,
         planner_model: str = "gemini-3.5-flash-lite",
-        video_model: str = "gemini-omni-1.2-flash",
+        video_model: str = "gemini-3.5-flash-lite",
     ) -> None:
         resolved_key = api_key or os.getenv("GEMINI_API_KEY") or os.getenv("GOOGLE_API_KEY")
         if not resolved_key:
