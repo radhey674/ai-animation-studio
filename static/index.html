@@ -1,0 +1,94 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI Animation Studio</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<main style="max-width:650px;margin:50px auto;padding:20px">
+<h1>🎬 AI Animation Studio</h1>
+<p>Turn your text stories into animated videos.</p>
+
+<form id="form">
+<label>Your story</label>
+<textarea id="idea" required minlength="3"
+placeholder="A little rabbit exploring a magical forest..."
+style="width:100%;height:110px;margin:12px 0"></textarea>
+
+<label>Gemini API key</label>
+<input id="key" type="password" required
+placeholder="Enter your API key"
+style="width:100%;margin:12px 0">
+
+<label>Animation style</label>
+<select id="style" style="width:100%;margin:12px 0">
+<option>3D stylized animation</option>
+<option>2D cartoon animation</option>
+<option>Anime animation</option>
+<option>Clay animation</option>
+</select>
+
+<button type="submit">Generate animation</button>
+</form>
+
+<p id="status">Ready to create your animation!</p>
+<div id="result"></div>
+</main>
+
+<script>
+const form = document.getElementById("form");
+let timer;
+
+form.addEventListener("submit", async (e) => {
+ e.preventDefault();
+ clearInterval(timer);
+ const status = document.getElementById("status");
+ const result = document.getElementById("result");
+ status.textContent = "Submitting your animation...";
+ result.innerHTML = "";
+
+ try {
+  const response = await fetch("/api/jobs", {
+   method: "POST",
+   headers: {"Content-Type":"application/json"},
+   body: JSON.stringify({
+    idea: document.getElementById("idea").value,
+    api_key: document.getElementById("key").value,
+    style: document.getElementById("style").value
+   })
+  });
+  const data = await response.json();
+  if (!response.ok) throw new Error(data.detail || "Request failed");
+  status.textContent = "Your animation is being created...";
+
+  timer = setInterval(async () => {
+   try {
+    const r = await fetch("/api/jobs/" + data.job_id);
+    const job = await r.json();
+    status.textContent = job.message + " (" + job.progress + "%)";
+    if (job.status === "complete") {
+     clearInterval(timer);
+     result.innerHTML = '<video controls style="width:100%"></video><p><a>Download MP4</a></p>';
+     result.querySelector("video").src = job.download;
+     result.querySelector("a").href = job.download;
+     result.querySelector("a").download = "animation.mp4";
+    }
+    if (job.status === "error") {
+     clearInterval(timer);
+     status.textContent = "Error: " + job.message;
+    }
+   } catch(err) {
+    clearInterval(timer);
+    status.textContent = err.message;
+   }
+  }, 3000);
+ } catch(err) {
+  status.textContent = "Error: " + err.message;
+ }
+});
+</script>
+</body>
+</html>
